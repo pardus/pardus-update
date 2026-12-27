@@ -2050,11 +2050,15 @@ class MainWindow(object):
             print("{} not exists".format(rc_file_path))
 
     def get_file_info(self, file):
-        process = subprocess.check_output(
-            f"df '{file}' -B1 -T | awk 'NR==1 {{next}} {{print $1,$2,$3,$4,$5,$7; exit}}'", shell=True)
-        if len(process.decode("utf-8").strip().split(" ")) == 6:
+        output = subprocess.check_output(
+            ["df", "-B1", "--output=source,fstype,size,used,avail,target", "--", file],
+            text=True,
+        )
+        lines = output.splitlines()
+        parts = lines[1].split(None, 5) if len(lines) > 1 else []
+        if len(parts) == 6:
             keys = ["device", "fstype", "total", "usage", "free", "mountpoint"]
-            obj = dict(zip(keys, process.decode("utf-8").strip().split(" ")))
+            obj = dict(zip(keys, parts))
             try:
                 obj["usage_percent"] = (int(obj['total']) - int(obj['free'])) / int(obj['total'])
             except:
